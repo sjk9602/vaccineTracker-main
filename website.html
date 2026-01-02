@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Rochester Vaccination Map</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+
+  <style>
+    #map { height: 500px; width: 100%; }
+    .btn {
+      background: pink;
+      padding: 6px 12px;
+      border: 1px solid #888;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .leaflet-popup-content-wrapper { 
+      background-color: rgba(255, 255, 255, 0.8);
+      font: Georgia, serif;
+      font-size: 14px;
+    }
+    .leaflet-popup-content{
+      font-family: Georgia, serif;
+      font-size: 14px;
+      color: #000;           
+    }
+    h1{
+      font-family: Georgia, serif;
+      text-align: center;
+      font-size: 40px;
+      color: #040273;
+      border: 2px solid black;
+      background-color: #DAE7F6;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    p{
+      font-family: Georgia, serif;
+      font-size: 16px;
+      color: #000;
+      padding: 10px 20px;
+      margin-bottom: 20px;
+    }
+    .continue-btn {
+      background-color: #040273;
+      text-align: center;
+      font-family: Georgia, serif;
+      color: white;
+      border: none;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 14px;
+      border-radius: 4px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Where to get Vaccinated?</h1>
+  <p>
+    Explore this interactive map, where you can find pharmacies and clinics in Rochester, NY 
+    that offer flu shots! Click on any marker to see more information about that location, 
+    including the address, accepted insurance plans, approximate cost without insurance, 
+    phone number, rating, and hours of operation. When you click the Continue button in 
+    the popup, you will be taken to the next step in the booking process, where you can 
+    see whether the location accepts walk-ins or requires an appointment. If an appointment 
+    is needed, we will guide you step by step through the booking process, making it easy 
+    and hassle-free. Get your flu shot today and stay healthy this season!
+  </p>
+  
+  <div id="map"></div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+  <script>
+
+    function distance(lat1, long1, lat2, long2){
+      const from = L.latLng(lat1,long1);
+      const to = L.latLng(lat2,long2);
+      const distanceMeter = from.distanceTo(to);
+      const distanceMiles = distanceMeter/1609.34;
+      return distanceMiles.toFixed(2); 
+    }
+
+    // ---------- GeoJSON Data ----------
+    const geojsonData = {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "properties": {
+            "name": "<b>Name</b>: CVS Pharmacy",
+            "address": "<b>Address</b>: 185 Winston Rd North, Rochester, NY, 14610",
+            "insurance": "<b>Insurance</b>: Aetna, Blue Cross Blue Shield, Cigna, Medicare Part B, and many commercial/Medicaid plans",
+            "cost": "<b>Approximate Cost Without Insurance</b>: $68.99",
+            "destination": "<b>Destination</b>: N/A",
+            "rating": "<b>Rating</b>: 3.8/5",
+            "phone": "<b>Phone</b>: (585) 288-4422",
+            "hour":"<b>Hours:</b>:",            
+            "hours": [
+              "<b>Monday</b>: 8:00 AM - 10:00 PM",
+              "<b>Tuesday</b>: 8:00 AM - 10:00 PM",
+              "<b>Wednesday</b>: 8:00 AM - 10:00 PM",
+              "<b>Thursday</b>: 8:00 AM - 10:00 PM",
+              "<b>Friday</b>: 8:00 AM - 10:00 PM",
+              "<b>Saturday</b>: 8:00 AM - 10:00 PM",
+              "<b>Sunday</b>: 8:00 AM - 10:00 PM"
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [-77.5540552, 43.1489794]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "name": "<b>Name</b>: Trillium Health Pharmacy",
+            "address": "<b>Address</b>: 259 Monroe Ave, Rochester, NY 14607",
+            "insurance": "<b>Insurance</b>: Medicare (Part B/ Part D), Medicaid, and many commercial/private insurance plans",
+            "cost": "<b>Approximate Cost Without Insurance</b>: $40",
+            "destination": "<b>Destination</b>: N/A",
+            "rating": "<b>Rating</b>: 3.8/5",
+            "phone": "<b>Phone</b>: 585.545.7200",
+            "hour": "<b>Hours</b>:",
+            "hours": [
+              "<b>Monday</b>: 8:00 AM - 6:00 PM",
+              "<b>Tuesday</b>: 8:00 AM - 6:00 PM",
+              "<b>Wednesday</b>: 8:00 AM - 6:00 PM",
+              "<b>Thursday</b>: 9:00 AM - 6:00 PM",
+              "<b>Friday</b>: 9:00 AM - 5:00 PM",
+              "<b>Saturday</b>: Closed",
+              "<b>Sunday</b>: Closed"
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [-77.599334, 43.1490393]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "name": "<b>Name</b>: Alexander Pharmacy",
+            "address": "<b>Address</b>: 222 Alexander Street, Rochester NY 14607",
+            "insurance": "<b>Insurance</b>: Medicare Part B, Medicaid, and many commercial/ private insurance plans are accepted (should be confirmed by phone for private/ commercial insurance)",
+            "cost": "<b>Approximate Cost Without Insurance</b>: $35",
+            "destination": "<b>Destination</b>: N/A",
+            "rating": "<b>Rating</b>: 3.8/5",
+            "phone": "<b>Phone</b>: 585.262.3760",
+            "hour": "<b>Hours</b>:",
+            "hours": [
+              "<b>Monday</b>: 9:00 AM - 6:00 PM",
+              "<b>Tuesday</b>: 9:00 AM - 6:00 PM",
+              "<b>Wednesday</b>: 9:00 AM - 6:00 PM",
+              "<b>Thursday</b>: 9:00 AM - 6:00 PM",
+              "<b>Friday</b>: 9:00 AM - 6:00 PM",
+              "<b>Saturday</b>: Closed",
+              "<b>Sunday</b>: Closed"
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [-77.5964142, 43.1499932]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "name": "<b>Name</b>: Rochester Care Pharmacy",
+            "address": "<b>Address</b>: 192 Lyell Ave, Rochester NY 14608",
+            "insurance": "<b>Insurance</b>: Medicare Part B, Medicaid, and many commercial/private insurance plans (including employer and marketplace plans); pharmacy discount programs may be accepted",
+            "cost": "<b>Approximate Cost Without Insurance</b>: $30",
+            "destination": "<b>Destination</b>: N/A",
+            "rating": "<b>Rating</b>: 4.7/5",
+            "phone": "<b>Phone</b>: 585.719.1932",
+            "hour": "<b>Hours</b>:",
+            "hours": [
+              "<b>Monday</b>: 8:00 AM - 5:00 PM",
+              "<b>Tuesday</b>: 8:00 AM - 5:00 PM",
+              "<b>Wednesday</b>: 8:00 AM - 5:00 PM",
+              "<b>Thursday</b>: 8:00 AM - 5:00 PM",
+              "<b>Friday</b>: 8:00 AM - 5:00 PM",
+              "<b>Saturday</b>: 9:00 AM - 2:00 PM",
+              "<b>Sunday</b>: Closed"
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [-77.629582, 43.1647631]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "name": "<b>Name</b>: Walgreens Pharmacy",
+            "address": "<b>Address</b>: 720 East Ridge Road, Rochester, NY 14621",
+            "insurance": "<b>Insurance</b>: Accepts most major insurance plans, including Aetna, Cigna, Excellus BCBS, Medicare, and UnitedHealthcare",
+            "cost": "<b>Approximate Cost Without Insurance</b>: $40",
+            "destination": "<b>Destination</b>: N/A",
+            "rating": "<b>Rating</b>: 3.3/5",
+            "phone": "<b>Phone</b>: 585.266.8994",
+            "hour": "<b>Hours</b>:",
+            "hours": [
+              "<b>Monday</b>: 8:00 AM - 9:00 PM",
+              "<b>Tuesday</b>: 8:00 AM - 9:00 PM",
+              "<b>Wednesday</b>: 8:00 AM - 9:00 PM",
+              "<b>Thursday</b>: 8:00 AM - 9:00 PM",
+              "<b>Friday</b>: 8:00 AM - 9:00 PM",
+              "<b>Saturday</b>: 9:00 AM - 9:00 PM",
+              "<b>Sunday</b>: 8:00 AM - 9:00 PM"
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [-77.5995257, 43.1973642]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "name": "<b>Name</b>: Jordan Health Pharmacy",
+            "address": "<b>Address</b>: 82 Holland St, Rochester, NY 14605",
+            "insurance": "<b>Insurance</b>:  Medicaid, Medicare Part B, Medicare Advantage Plans, Commercial/private health insurance plans (e.g., Aetna, Cigna, UnitedHealthcare, Blue Cross Blue Shield, Fidelis, Molina, MVP, etc.), Marketplace/ACA insurance plans",
+            "cost": "<b>Approximate Cost Without Insurance</b>: $20 – $70+",
+            "destination": "<b>Destination</b>: N/A",
+            "rating": "<b>Rating</b>: 4.7/5",
+            "phone": "<b>Phone</b>: 585.719.1932",
+            "hour": "<b>Hours</b>:",
+            "hours": [
+              "<b>Monday</b>: 8:00 AM - 12:00 PM and 1:00 PM - 5:00 PM",
+              "<b>Tuesday</b>: 8:00 AM - 12:00 PM and 1:00 PM - 5:00 PM",
+              "<b>Wednesday</b>: 8:00 AM - 12:00 PM and 1:00 PM - 5:00 PM",
+              "<b>Thursday</b>: 8:00 AM - 12:00 PM and 1:00 PM - 5:00 PM",
+              "<b>Friday</b>: 8:00 AM - 12:00 PM and 1:00 PM - 5:00 PM",
+              "<b>Saturday</b>: Closed",
+              "<b>Sunday</b>: Closed"
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [-77.6021536, 43.1693106,]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "name": "<b>Name</b>: Lewis Pediatrics ",
+            "address": "<b>Address</b>: 880 Westfall Rd STE E, Rochester, NY 14618",
+            "insurance": "<b>Insurance</b>: Aetna, Blue Cross/Blue Shield, Child Health Plus, Cigna, Fidelis, Molina Healthcare, MVP Healthcare, Tricare, United Healthcare, and many more",
+            "cost": "<b>Approximate Cost Without Insurance</b>: $30 – $75+",
+            "destination": "<b>Destination</b>: N/A",
+            "rating": "<b>Rating</b>: 5.0/5",
+            "phone": "<b>Phone</b>: 585.442.1421",
+            "hour": "<b>Hours</b>:",
+            "hours": [
+              "<b>Monday</b>: 8:30 AM - 5:00 PM ",
+              "<b>Tuesday</b>: 8:00 AM - 12:00 PM and 1:00 PM - 5:00 PM",
+              "<b>Wednesday</b>: 8:00 AM - 12:00 PM and 1:00 PM - 5:00 PM",
+              "<b>Thursday</b>: 8:00 AM - 12:00 PM and 1:00 PM - 5:00 PM",
+              "<b>Friday</b>: 8:00 AM - 12:00 PM and 1:00 PM - 5:00 PM",
+              "<b>Saturday</b>: Closed",
+              "<b>Sunday</b>: Closed"
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [-77.5989031, 43.1158622]
+          }
+        },
+        {
+          "type": "Feature",
+          "properties": {
+            "name": "<b>Name</b>: Wegmans Pharmacies ",
+            "address": "<b>Address</b>: 1750 East Ave, Rochester, NY 14610",
+            "insurance": "<b>Insurance</b>: Aetna, Blue Cross/Blue Shield, Child Health Plus, Cigna, Fidelis, Molina Healthcare, MVP Healthcare, Tricare, United Healthcare, and many more",
+            "cost": "<b>Approximate Cost Without Insurance</b>: $30 – $75+",
+            "destination": "<b>Destination</b>: N/A",
+            "rating": "<b>Rating</b>: 5.0/5",
+            "phone": "<b>Phone</b>: 585.442.1421",
+            "hour": "<b>Hours</b>:",
+            "hours": [
+              "<b>Monday</b>: 8:30 AM - 5:00 PM ",
+              "<b>Tuesday</b>: 8:00 AM - 12:00 PM and 1:00 PM - 5:00 PM",
+              "<b>Wednesday</b>: 8:00 AM - 12:00 PM and 1:00 PM - 5:00 PM",
+              "<b>Thursday</b>: 8:00 AM - 12:00 PM and 1:00 PM - 5:00 PM",
+              "<b>Friday</b>: 8:00 AM - 12:00 PM and 1:00 PM - 5:00 PM",
+              "<b>Saturday</b>: Closed",
+              "<b>Sunday</b>: Closed"
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [-77.5561948, 43.1463632]
+          }
+        }
+      ]
+    };
+
+    let userLoc = null;
+    const map = L.map('map').setView([43.15, -77.61], 12);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+
+    // ---------- Geolocation Button ----------
+    const locateBtn = L.control({position:'topright'});
+    locateBtn.onAdd = function() {
+      const btn = L.DomUtil.create('button', 'btn');
+      btn.innerHTML = "My Location 📍";
+      btn.onclick = () => map.locate({setView:true, maxZoom:15});
+      return btn;
+    };
+    locateBtn.addTo(map);
+
+    // ---------- Add GeoJSON Layer ----------
+    const geoLayer = L.geoJSON(geojsonData, {
+      pointToLayer: (feature, latlng) => L.circleMarker(latlng, { radius: 6, color: "#000080", fillColor: "#000080", fillOpacity: 1 }),
+      onEachFeature: (feature, layer) => {
+        layer.bindPopup("<b>Loading info...</b>");
+        layer.on('popupopen', function() {
+          let distanceT = userLoc ? distance(userLoc.lat, userLoc.lng, feature.geometry.coordinates[1], feature.geometry.coordinates[0]) + " miles" : "Click 📍 to calculate";
+          const hoursList = "<b>Hours</b>: <ul>" + feature.properties.hours.map(h => `<li>${h}</li>`).join("") + "</ul>";
+          const popupContent = feature.properties.name + "<br/>" +
+                               feature.properties.address + "<br/>" +
+                               feature.properties.insurance + "<br/>" +
+                               feature.properties.cost + "<br/>" +
+                               "<b>Distance</b>: " + distanceT + "<br/>" +
+                               feature.properties.destination + "<br/>" +
+                               feature.properties.rating + "<br/>" +
+                               feature.properties.phone + "<br/>" +
+                               hoursList +
+                               "<button class='continue-btn'>Continue</button>";
+          layer.setPopupContent(popupContent);
+        });
+      }
+    }).addTo(map);
+
+    map.on('locationfound', (e) => {
+      userLoc = e.latlng;
+      L.marker(e.latlng).addTo(map).bindPopup("You are here.").openPopup();
+
+      // Refresh all popups to show distance
+      geoLayer.eachLayer(layer => { if(layer.getPopup()) layer.fire('popupopen'); });
+    });
+
+    map.on('locationerror', () => alert("Unable to access your location."));
+  </script>
+</body>
+</html>
